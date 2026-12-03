@@ -11,10 +11,10 @@ import sys
 import duckdb
 
 PROJECT = Path(__file__).resolve().parent
-SOURCE = PROJECT / "temperature_export.parquet"
+SOURCE = PROJECT / "temperature_export_with_tz.parquet"
 LOCAL = PROJECT / ".thermal-local"
 DATABASE = LOCAL / "thermal.duckdb"
-DEFAULT_SOURCE_TZ = "UTC+08:00"
+DEFAULT_SOURCE_TZ = "UTC"
 ALIASES = [
     ("UA", "Lviv", "利維夫"), ("IN", "Navi Mumbai", "新孟買"),
     ("NL", "Utrecht", "烏特勒支"), ("US", "Medford", "梅德福"),
@@ -101,20 +101,20 @@ def query_time_sql(db, source_zone):
         if offset > 14 * 60:
             raise ValueError("Fixed UTC offsets must be between UTC-14:00 and UTC+14:00.")
         offset *= -1 if sign == "-" else 1
-        return f"timezone(l.zone, timezone('UTC', r.timestamp - to_minutes({offset})))"
+        return f"timezone(r.tz_name, timezone('UTC', r.timestamp - to_minutes({offset})))"
     if not db.execute(
         "SELECT EXISTS (SELECT 1 FROM pg_timezone_names() WHERE name = ?)", [source_zone]
     ).fetchone()[0]:
         raise ValueError("Use local, UTC, UTC+08:00, or an IANA zone such as America/Los_Angeles.")
     escaped = source_zone.replace("'", "''")
-    return f"timezone(l.zone, timezone('{escaped}', r.timestamp))"
+    return f"timezone(r.tz_name, timezone('{escaped}', r.timestamp))"
 
 
 def prepare_readings(db, args):
     local_time = query_time_sql(db, args.source_tz)
     db.execute(f"""
         CREATE TEMP VIEW readings AS
-        SELECT l.country_code, l.country, l.region, l.locality, l.zone,
+        SELECT l.country_code, l.country, l.region, l.locality, r.tz_name AS zone,
                r.room_id_hash, r.device_id_hash, r.temperature, r.timestamp AS source_time,
                {local_time} AS local_time
         FROM raw_temperatures r
