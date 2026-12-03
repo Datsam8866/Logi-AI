@@ -8,21 +8,23 @@ This project assesses thermal deployment risk for in-wall videoconferencing (VC)
 - DuckDB queries `temperature_export_with_tz.parquet` directly. The database, raw exports, and locally generated charts are excluded by Git ignore rules when stored in the paths below.
 - Use the address, latitude, and longitude from `temperature_export_with_tz.parquet` for location indexing, grouping, and reporting. When these fields differ between exports, the version with `tz_name` takes precedence.
 - The data provider confirmed on 2026-12-03 that timestamps are UTC in both exports. For time-based queries, DuckDB converts each observation from UTC using its own IANA `tz_name` before filtering local hours or dates.
+- The user confirmed on 2026-12-04 that device temperature readings are in degrees Celsius (°C). The export does not encode the unit in its metadata.
 - Recomputed the daytime threshold screening, peak-event continuity, hourly and half-hourly peak-day profiles, country charts, city offset reference, and monthly paired day/night comparison. See the UTC rerun in the local handoff.
+- Verified the global daytime exceedance rate by observed room-day and completed local follow-ups for synchronized spikes, peak-day peer comparisons, and recurring high-temperature exposure.
 
 ## Next Action
 
-- Verify the temperature unit, then compare sustained daytime exceedances by local season using documented room and date coverage requirements.
+- Compare sustained daytime exceedances above 30 °C by local season. Test how different daytime coverage requirements affect room-day rates and rankings.
 
 ## Open Issues
 
-- The export supplies no temperature unit. The screening threshold is a strict raw reading greater than 30.
 - Some indexed address/coordinate combinations have multiple IANA time zone labels. Time-based analyses apply the label on each reading. The search command shows the coordinate-derived reference zone for each indexed location.
+- Daytime coverage varies by room and date. The current screening considers a room-day observed if it has at least one reading from 08:00 to before 20:00 local time.
 - AI Memory is not configured. An approved namespace must be provisioned.
 
 ## Last Updated
 
-- 2026-12-03 (Asia/Taipei, UTC+08:00)
+- 2026-12-04 (Asia/Taipei, UTC+08:00)
 
 ## Local queries
 
@@ -58,9 +60,10 @@ Keep exports and charts with sensitive data in `.thermal-local/`. If repeated ag
 
 ## Local handoff
 
-- Current results are in `.thermal-local/over30-daytime-utc/`. `daytime-timeline.xlsx` contains the threshold screening, peak-event continuity, hourly and half-hourly peak-day profiles, and monthly day/night pairs. The source export has no temperature unit.
+- Current results are in `.thermal-local/over30-daytime-utc/`. `daytime-timeline.xlsx` contains the threshold screening, peak-event continuity, hourly and half-hourly peak-day profiles, and monthly day/night pairs.
 - `country-charts.pdf`, `country-charts-png.zip`, and `overview.png` contain the peak-day charts. `day-night-peaks-2026.png` shows the paired comparison, and `city-time-differences-2026.xlsx` lists UTC offsets and transition boundaries for the exported site/zone combinations.
 - `top10-countries-daytime-peak-profiles.png` compares the peak-day half-hour profiles for the ten highest-ranked countries, with one room per country and peaks strictly greater than 30.
 - `daytime-room-peaks-over-30.csv` lists the warmest daytime reading per qualifying room, with its UTC and local timestamp.
+- `.thermal-local/session-handoff-2026-12-04.md` records the verified room-day counts, coverage gaps, and filenames for the new timelines and daily summary.
 - Peak-event spans join consecutive observed readings greater than 30 when no gap exceeds 15 minutes. The monthly comparison pairs each local daytime window with the following overnight window on the same device and time zone. Each segment must contain at least eight distinct observed hours.
 - The earlier UTC+08:00 workbooks and charts are retained locally as historical outputs.
