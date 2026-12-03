@@ -1,0 +1,5 @@
+# Local raw temperature export
+/temperature_export.parquet
+
+# Local database, virtual environment, and private outputs
+/.thermal-local/
