@@ -13,16 +13,21 @@ This project assesses thermal deployment risk for in-wall videoconferencing (VC)
 - Verified the global daytime exceedance rate by observed room-day and completed local follow-ups for synchronized spikes, peak-day peer comparisons, and recurring high-temperature exposure.
 - Completed the private English risk report and verified its duration, same-city comparison, and observation coverage charts.
 - Verified global and country room counts against the raw export and summarized daytime device temperatures using equally weighted room averages. Detailed results remain in the private handoff.
+- Computed daytime and all-hours exceedance rates by country, deduplicating rooms and room-days within each country. The private country and location tables, room-day durations above 35 °C, and peak cross-check are in `.thermal-local/site-heat/`.
+- The private English-language briefing figures in `.thermal-local/site-heat/` cover incidence, duration, the Utrecht peak, and all 30 countries' counts and rates. Regenerate them with `plot-country-story.py` in that folder.
+- The English daytime threshold timeline and daily counts are `daytime-threshold-timeline.png` and `daytime-threshold-timeline.csv` in `.thermal-local/site-heat/`. The figure shows both the affected-room share and the observed room-day share. Regenerate it with `plot-daytime-threshold-timeline.py`.
 
 ## Next Action
 
-- Compare sustained daytime exceedances above 30 °C by local season and test room-level ranking sensitivity to coverage. Establish the ambient-to-product temperature relationship for the production recessed mount.
+- Plot the distribution of hot days per room and quantify gaps within each location's observed period. Review whether coverage affects room-level rankings and local-season comparisons.
+- Compare selected high readings with the room's surrounding days and contemporaneous peer rooms. Review existing recessed test margin and seek independent ambient records where available.
 
 ## Open Issues
 
 - Some indexed address/coordinate combinations have multiple IANA time zone labels. Time-based analyses apply the label on each reading. The search command shows the coordinate-derived reference zone for each indexed location.
 - Daytime coverage varies by room and date. The current screening considers a room-day observed if it has at least one reading from 08:00 to before 20:00 local time.
-- The field screening threshold is an ambient temperature. Qualification of the production recessed mount requires a measured relationship between ambient conditions and the product specification point.
+- The field export records device temperature. Qualification uses room ambient temperature. Independent ambient verification is pending for selected high readings.
+- A separate office-only input is pending. The current results cover the combined export.
 - AI Memory is not configured. An approved namespace must be provisioned.
 
 ## Last Updated
