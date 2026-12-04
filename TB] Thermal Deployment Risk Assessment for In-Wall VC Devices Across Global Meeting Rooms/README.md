@@ -62,7 +62,7 @@ Keep exports and charts with sensitive data in `.thermal-local/`. If repeated ag
 
 ## Local handoff
 
-- The private English report is `.thermal-local/room-temperature-risk/thermal-deployment-risk-report.md`. It links the global duration curve, room-by-room peak-window comparisons, the observation coverage chart, and the 15-minute summaries.
+- The private English and Traditional Chinese reports are `thermal-deployment-risk-report.md` and `thermal-deployment-risk-report-zh-TW.md` in `.thermal-local/room-temperature-risk/`. Both link the same figures and 15-minute summaries.
 
 - Current results are in `.thermal-local/over30-daytime-utc/`. `daytime-timeline.xlsx` contains the threshold screening, peak-event continuity, hourly and half-hourly peak-day profiles, and monthly day/night pairs.
 - `country-charts.pdf`, `country-charts-png.zip`, and `overview.png` contain the peak-day charts. `day-night-peaks-2026.png` shows the paired comparison, and `city-time-differences-2026.xlsx` lists UTC offsets and transition boundaries for the exported site/zone combinations.
