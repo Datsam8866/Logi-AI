@@ -11,15 +11,17 @@ This project assesses thermal deployment risk for in-wall videoconferencing (VC)
 - The user confirmed on 2026-12-04 that device temperature readings are in degrees Celsius (°C). The export does not encode the unit in its metadata.
 - Recomputed the daytime threshold screening, peak-event continuity, hourly and half-hourly peak-day profiles, country charts, city offset reference, and monthly paired day/night comparison. See the UTC rerun in the local handoff.
 - Verified the global daytime exceedance rate by observed room-day and completed local follow-ups for synchronized spikes, peak-day peer comparisons, and recurring high-temperature exposure.
+- Completed the private English risk report and verified its duration, same-city comparison, and observation coverage charts.
 
 ## Next Action
 
-- Compare sustained daytime exceedances above 30 °C by local season. Test how different daytime coverage requirements affect room-day rates and rankings.
+- Compare sustained daytime exceedances above 30 °C by local season and test room-level ranking sensitivity to coverage. Establish the ambient-to-product temperature relationship for the production recessed mount.
 
 ## Open Issues
 
 - Some indexed address/coordinate combinations have multiple IANA time zone labels. Time-based analyses apply the label on each reading. The search command shows the coordinate-derived reference zone for each indexed location.
 - Daytime coverage varies by room and date. The current screening considers a room-day observed if it has at least one reading from 08:00 to before 20:00 local time.
+- The field screening threshold is an ambient temperature. Qualification of the production recessed mount requires a measured relationship between ambient conditions and the product specification point.
 - AI Memory is not configured. An approved namespace must be provisioned.
 
 ## Last Updated
@@ -59,6 +61,8 @@ The commands return CSV, and `profile` can also save a PNG. For sensitivity chec
 Keep exports and charts with sensitive data in `.thermal-local/`. If repeated aggregation warrants a cache, key it by source revision, assumed source time zone, and aggregation interval.
 
 ## Local handoff
+
+- The private English report is `.thermal-local/room-temperature-risk/thermal-deployment-risk-report.md`. It links the global duration curve, room-by-room peak-window comparisons, the observation coverage chart, and the 15-minute summaries.
 
 - Current results are in `.thermal-local/over30-daytime-utc/`. `daytime-timeline.xlsx` contains the threshold screening, peak-event continuity, hourly and half-hourly peak-day profiles, and monthly day/night pairs.
 - `country-charts.pdf`, `country-charts-png.zip`, and `overview.png` contain the peak-day charts. `day-night-peaks-2026.png` shows the paired comparison, and `city-time-differences-2026.xlsx` lists UTC offsets and transition boundaries for the exported site/zone combinations.
