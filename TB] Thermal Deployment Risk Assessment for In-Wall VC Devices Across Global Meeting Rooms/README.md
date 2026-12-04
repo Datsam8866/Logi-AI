@@ -12,6 +12,7 @@ This project assesses thermal deployment risk for in-wall videoconferencing (VC)
 - Recomputed the daytime threshold screening, peak-event continuity, hourly and half-hourly peak-day profiles, country charts, city offset reference, and monthly paired day/night comparison. See the UTC rerun in the local handoff.
 - Verified the global daytime exceedance rate by observed room-day and completed local follow-ups for synchronized spikes, peak-day peer comparisons, and recurring high-temperature exposure.
 - Completed the private English risk report and verified its duration, same-city comparison, and observation coverage charts.
+- Verified global and country room counts against the raw export and summarized daytime device temperatures using equally weighted room averages. Detailed results remain in the private handoff.
 
 ## Next Action
 
