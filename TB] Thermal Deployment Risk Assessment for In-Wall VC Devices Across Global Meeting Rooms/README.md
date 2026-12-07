@@ -4,6 +4,8 @@ This project assesses thermal deployment risk for in-wall videoconferencing (VC)
 
 ## Current Status
 
+- A local, Traditional Chinese executive dashboard provides a clickable world map, site and room drilldowns, and question-based tables for incidence, event duration, recurrence, observation gaps and regional evidence. Verified the four threshold/window combinations against the private country and site tables. See **Launch the dashboard** below.
+
 - A local DuckDB index supports city and room search, temperature ranking, coverage checks, and daily profiles.
 - DuckDB queries `temperature_export_with_tz.parquet` directly. The database, raw exports, and locally generated charts are excluded by Git ignore rules when stored in the paths below.
 - Use the address, latitude, and longitude from `temperature_export_with_tz.parquet` for location indexing, grouping, and reporting. When these fields differ between exports, the version with `tz_name` takes precedence.
@@ -21,11 +23,13 @@ This project assesses thermal deployment risk for in-wall videoconferencing (VC)
 
 ## Next Action
 
+- Walk Henry and Mike through the dashboard on the authorized device. Decide where to host it privately if they need self-service access.
 - Request Facilities assistance with collecting additional regional data.
 - Check whether daytime coverage affects room rankings and local-season comparisons. Validate room activation dates against deployment records where available.
 
 ## Open Issues
 
+- The dashboard currently runs on the local machine. Shared internal hosting is pending.
 - Some indexed address/coordinate combinations have multiple IANA time zone labels. Time-based analyses apply the label on each reading. The search command shows the coordinate-derived reference zone for each indexed location.
 - Daytime coverage varies by room and date. The current screening considers a room-day observed if it has at least one reading from 08:00 to before 20:00 local time.
 - The field export records device temperature. Qualification uses room ambient temperature. Independent ambient verification is pending for selected high readings.
@@ -37,6 +41,22 @@ This project assesses thermal deployment risk for in-wall videoconferencing (VC)
 - 2026-12-07 (Asia/Taipei, UTC+08:00)
 
 ## Local queries
+
+### Launch the dashboard
+
+From this directory, set up the Python environment and build the DuckDB index using the commands in the next section. If the environment already exists, install the updated requirements once. Start the local server with:
+
+```powershell
+$python = Join-Path $env:LOCALAPPDATA 'ThermalDeploymentRisk/venv/Scripts/python.exe'
+& $python -m pip install -r requirements.txt
+& $python -m streamlit run dashboard/app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true --browser.gatherUsageStats false
+```
+
+Open [the local dashboard](http://127.0.0.1:8501). Select a country on the map, then a site and room. The summary defaults to local daytime and a device temperature strictly above 35 °C. Switch to 30 °C or all hours to recalculate the selected view. Question tables provide complete breakdowns, including the denominators. The first visit builds in-memory aggregates from the indexed export. Subsequent selections reuse the snapshot. The basemap is bundled for offline use.
+
+The source covers Logitech and external sites. Room ambient temperature, HVAC failures and confirmed activation dates require separate evidence. Run the dashboard only on an authorized device or internal service. The local command listens on loopback.
+
+### Build the index and run queries
 
 From this folder in PowerShell, create a private runtime and build the index:
 

@@ -1,3 +1,5 @@
 duckdb>=1.4,<3
 matplotlib>=3.9,<4
 timezonefinder>=8,<9
+streamlit>=1.55,<2
+plotly>=6.6,<7
