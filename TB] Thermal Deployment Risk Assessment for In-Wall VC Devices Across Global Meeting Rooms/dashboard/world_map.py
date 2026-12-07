@@ -9,13 +9,13 @@ from pathlib import Path
 import streamlit as st
 
 MAP_SOURCE = Path(__file__).with_name("assets") / "world.json"
-NO_DATA = "#cbd9e1"
-ZERO = "#5790ac"
+NO_DATA = "#d6d3d1"
+ZERO = "#008578"
 POSITIVE_BANDS = (
-    (10, "#f9cf86"),
-    (25, "#f3a64c"),
-    (50, "#e5723d"),
-    (float("inf"), "#ae3a27"),
+    (10, "#fcd34d"),
+    (25, "#f59e0b"),
+    (50, "#ef7744"),
+    (float("inf"), "#b91c1c"),
 )
 
 _map_component = st.components.v2.component(
@@ -24,16 +24,16 @@ _map_component = st.components.v2.component(
     css="""
         .world-map {font-family: var(--st-font, system-ui, sans-serif);}
         svg {display: block; width: 100%; height: auto; max-height: 440px;
-             background: #eaf2f6; border-radius: 12px;}
-        .country {stroke: #eff5f7; stroke-width: .55px; vector-effect: non-scaling-stroke;}
+             background: var(--st-secondary-background-color, #fafaf9); border-radius: 12px;}
+        .country {stroke: var(--st-secondary-background-color, #fafaf9); stroke-width: .55px; vector-effect: non-scaling-stroke;}
         .map-target {cursor: pointer;}
         .map-target:hover, .map-target:focus-visible, .map-target[aria-pressed='true']
-            {stroke: #18364a; stroke-width: 2px; outline: none;}
+            {stroke: #1c1917; stroke-width: 2px; outline: none;}
         .legend {display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 9px 1px 1px;}
         .legend span {display: inline-flex; align-items: center; gap: 6px; font-size: .82rem;}
         .legend i {width: .8rem; height: .8rem; display: inline-block; border-radius: 3px;}
         .hover-note {min-height: 1.4rem; padding: 5px 1px; font-size: .86rem;
-                     color: var(--st-text-color, #18364a);}
+                     color: var(--st-text-color, #1c1917);}
     """,
     js="""
         export default function({parentElement, data, setTriggerValue}) {
@@ -97,12 +97,12 @@ def _fill(share):
 
 def _observation_label(name, row):
     if row is None or not row["observed_rooms"]:
-        return f"{name} · 無觀測資料"
+        return f"{name} · No observations"
     share = room_share(row)
     decimals = 3 if 0 < share < 1 else 1
     return (
-        f"{name} · 超標房間 {row['affected_rooms']:,}/{row['observed_rooms']:,} "
-        f"({share:.{decimals}f}%) · 超標房間日 {row['affected_room_days']:,}/{row['observed_room_days']:,}"
+        f"{name} · Rooms above threshold {row['affected_rooms']:,}/{row['observed_rooms']:,} "
+        f"({share:.{decimals}f}%) · Room-days above threshold {row['affected_room_days']:,}/{row['observed_room_days']:,}"
     )
 
 
@@ -157,7 +157,7 @@ def map_markup(countries, sites, selected, selected_site=None):
         # Draw the active site last so its border remains visible when sites overlap.
         for site in sorted(focus_sites, key=lambda row: row["site_id"] == selected_site):
             site_id = site["site_id"]
-            tooltip = escape(_observation_label(f"{site['city'] or site['country']} · 場址 {site_id}", site))
+            tooltip = escape(_observation_label(f"{site['city'] or site['country']} · Site {site_id}", site))
             attrs = _target_attributes("site", site_id, tooltip, room_share(site), selected_site)
             layers.append(
                 f'<circle {attrs} cx="{site["longitude"]:g}" cy="{-site["latitude"]:g}" r="{focus[2] / 140:g}">'
@@ -182,17 +182,17 @@ def map_markup(countries, sites, selected, selected_site=None):
     colors = (NO_DATA, ZERO, *(color for _, color in POSITIVE_BANDS))
     legend = "".join(
         f'<span><i style="background:{color}"></i>{escape(label)}</span>'
-        for color, label in zip(colors, ("無觀測資料", "0%", ">0–<10%", "10–<25%", "25–<50%", "≥50%"))
+        for color, label in zip(colors, ("No observations", "0%", ">0–<10%", "10–<25%", "25–<50%", "≥50%"))
     )
     if selected in rows:
         country = rows[selected]
         title = names.get(selected, country["country"])
         note = _observation_label(f"{title} ({selected})", country)
         if focus:
-            note += "。選取地圖上的場址，以查看房間。"
+            note += ". Select a site on the map to explore its rooms."
     else:
-        title = "各國超標房間比例"
-        note = "選取有觀測資料的國家或地區，以查看場址與房間。"
+        title = "Rooms Above Threshold by Country"
+        note = "Select a country or region with observations to explore its sites and rooms."
     return (
         f'<svg viewBox="{viewbox}" role="group" aria-label="{escape(title)}">'
         + "".join(layers)

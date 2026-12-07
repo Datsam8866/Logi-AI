@@ -9,14 +9,14 @@ import streamlit as st
 from dashboard.detail_data import load_room_detail
 
 
-TARGET = "#216486"
-PEER = "#32776e"
-HOT = "#b64e31"
+TARGET = "#007a6e"
+PEER = "#456981"
+HOT = "#d63e3e"
 STATUS = {
-    "Observed": "所選時段有讀值",
-    "No telemetry": "全天無讀值",
-    "Outside window only": "僅所選時段外有讀值",
-    "Outside observed span": "超出房間觀測範圍",
+    "Observed": "Readings in selected window",
+    "No telemetry": "No Telemetry",
+    "Outside window only": "Readings outside selected window only",
+    "Outside observed span": "Outside room's observed span",
 }
 
 
@@ -24,11 +24,11 @@ def _temperature(value):
     return f"{value:.1f}" if value is not None else "—"
 
 
-def _plot(figure, threshold, key, xlabel="當地時間"):
+def _plot(figure, threshold, key, xlabel="Local Time"):
     figure.add_hline(y=threshold, line_dash="dash", line_color=HOT,
-                     annotation_text=f"門檻 {threshold:g} °C", annotation_position="top left")
+                     annotation_text=f"Threshold {threshold:g} °C", annotation_position="top left")
     figure.update_layout(
-        xaxis_title=xlabel, yaxis_title="裝置溫度 (°C)", height=340,
+        xaxis_title=xlabel, yaxis_title="Device Temperature (°C)", height=340,
         legend=dict(orientation="h", y=1.12),
         margin=dict(l=16, r=18, t=42, b=16),
     )
@@ -41,7 +41,7 @@ def _peak_chart(detail, threshold):
     for row in detail["trace"]:
         traces[(row["device_id"], row["zone"])].append(row)
     devices = {
-        device: f"裝置 {i}" for i, device in
+        device: f"Device {i}" for i, device in
         enumerate(dict.fromkeys(device for device, _ in traces), start=1)
     }
     figure = go.Figure()
@@ -67,32 +67,32 @@ def _peak_chart(detail, threshold):
                            "<br>UTC %{customdata[0]}<br>%{customdata[1]}<extra>%{fullData.name}</extra>"),
         ))
     figure.add_trace(go.Scatter(
-        x=[peak["local_time"]], y=[peak["temperature"]], name="峰值",
+        x=[peak["local_time"]], y=[peak["temperature"]], name="Peak",
         mode="markers", marker=dict(color=HOT, size=10, symbol="diamond"),
-        hovertemplate="%{x|%H:%M:%S} · %{y:.1f} °C<extra>峰值</extra>",
+        hovertemplate="%{x|%H:%M:%S} · %{y:.1f} °C<extra>Peak</extra>",
     ))
     _plot(figure, threshold, "room-peak-trace")
-    with st.expander("查看所選當地日期與時段的原始讀值"):
+    with st.expander("Raw Readings for Selected Date and Window"):
         st.dataframe([
             {
-                "裝置": devices[row["device_id"]], "時區": row["zone"],
-                "當地時間": row["local_time"], "UTC 時間": row["utc"],
-                "裝置溫度 (°C)": row["temperature"],
+                "Device": devices[row["device_id"]], "Time Zone": row["zone"],
+                "Local Time": row["local_time"], "Time (UTC)": row["utc"],
+                "Device Temperature (°C)": row["temperature"],
             }
             for row in detail["trace"]
         ], hide_index=True, width="stretch")
     if detail["events"]:
         st.dataframe([
             {
-                "裝置": devices[row["device_id"]],
-                "時區": row["zone"],
-                "當地起點": row["first_local"],
-                "當地終點": row["last_local"],
-                "起點 UTC": row["start_utc"],
-                "終點 UTC": row["end_utc"],
-                "持續分鐘": round(row["minutes"], 2),
-                "峰值 (°C)": _temperature(row["peak_c"]),
-                "超標讀值數": row["above_readings"],
+                "Device": devices[row["device_id"]],
+                "Time Zone": row["zone"],
+                "Local Start": row["first_local"],
+                "Local End": row["last_local"],
+                "Start (UTC)": row["start_utc"],
+                "End (UTC)": row["end_utc"],
+                "Duration (min)": round(row["minutes"], 2),
+                "Peak (°C)": _temperature(row["peak_c"]),
+                "Readings Above Threshold": row["above_readings"],
             }
             for row in detail["events"]
         ], hide_index=True, width="stretch")
@@ -121,22 +121,22 @@ def _comparison_chart(detail, threshold):
         line=dict(width=0), showlegend=False, hoverinfo="skip",
     ))
     figure.add_trace(go.Scatter(
-        x=x, y=columns["peer_max_c"], mode="lines", name="同城房間中位數範圍",
-        line=dict(width=0), fill="tonexty", fillcolor="rgba(50,119,110,0.18)", hoverinfo="skip",
+        x=x, y=columns["peer_max_c"], mode="lines", name="Range of Peer Room Medians",
+        line=dict(width=0), fill="tonexty", fillcolor="rgba(69,105,129,0.18)", hoverinfo="skip",
     ))
     figure.add_trace(go.Scatter(
         x=x, y=columns["peer_median_c"], customdata=columns["peer_count"],
-        name="同城房間中位數", mode="lines+markers",
+        name="Median Across Peer Rooms", mode="lines+markers",
         marker=dict(size=3), line=dict(color=PEER, width=1.5),
-        hovertemplate="%{x|%m/%d %H:%M} · %{y:.1f} °C<br>其他房間 %{customdata} 間<extra>%{fullData.name}</extra>",
+        hovertemplate="%{x|%m/%d %H:%M} · %{y:.1f} °C<br>Peer rooms: %{customdata}<extra>%{fullData.name}</extra>",
     ))
     figure.add_trace(go.Scatter(
         x=x, y=columns["target_median_c"], mode="lines+markers",
-        marker=dict(size=3), line=dict(color=TARGET, width=1.5), name="所選房間中位數",
+        marker=dict(size=3), line=dict(color=TARGET, width=1.5), name="Selected Room Median",
     ))
     figure.add_trace(go.Scatter(
         x=x, y=columns["target_max_c"], mode="markers",
-        marker=dict(color=TARGET, opacity=0.36, size=3), name="所選房間最高值",
+        marker=dict(color=TARGET, opacity=0.36, size=3), name="Selected Room Peak",
     ))
     _plot(figure, threshold, "room-peer-comparison")
 
@@ -144,20 +144,20 @@ def _comparison_chart(detail, threshold):
 def _coverage_chart(detail, threshold):
     figure = go.Figure()
     for label, rows, color in [
-        ("未超標日", [row for row in detail["daily"] if row["target_max_c"] is not None
+        ("Days at or Below Threshold", [row for row in detail["daily"] if row["target_max_c"] is not None
                      and row["target_max_c"] <= threshold], TARGET),
-        ("超標日", detail["hot_days"], HOT),
+        ("Days Above Threshold", detail["hot_days"], HOT),
     ]:
         figure.add_trace(go.Scatter(
             x=[row["day"] for row in rows], y=[row["target_max_c"] for row in rows],
             customdata=[row["window_readings"] for row in rows], name=label,
             mode="markers", marker=dict(color=color, size=6),
-            hovertemplate="%{x|%Y-%m-%d} · %{y:.1f} °C<br>時段內讀值 %{customdata} 筆<extra>%{fullData.name}</extra>",
+            hovertemplate="%{x|%Y-%m-%d} · %{y:.1f} °C<br>Readings in window: %{customdata}<extra>%{fullData.name}</extra>",
         ))
     first_day = detail["coverage"]["first_day"]
     last_day = detail["coverage"]["last_day"]
     figure.update_xaxes(range=[first_day - timedelta(days=1), last_day + timedelta(days=1)])
-    _plot(figure, threshold, "room-recurrence", "當地日期")
+    _plot(figure, threshold, "room-recurrence", "Local Date")
 
 
 def render_room_detail(room, threshold, window, room_aliases=None):
@@ -166,77 +166,77 @@ def render_room_detail(room, threshold, window, room_aliases=None):
     detail = load_room_detail(room["site_id"], room["room_id"], threshold, window,
                               st.session_state.get(day_key), room_aliases=room_aliases)
     cover = detail["coverage"]
-    st.subheader(f"房間明細 · {room['room_label']}")
+    st.subheader(f"Room Details · {room['room_label']}")
     if not cover["span_days"]:
-        st.info("此房間沒有可定位至當地日期的有效溫度讀值。")
+        st.info("This room has no valid temperature readings with a local date.")
         return
-    st.markdown("**觀測覆蓋與超標再發**")
+    st.markdown("**Coverage and Recurrence**")
     hot, outside, absent = st.columns(3)
-    hot.metric("超標日／有時段讀值日", f"{cover['hot_days']} / {cover['observed_days']}")
-    outside.metric("僅時段外有讀值", f"{cover['outside_window_days']} 天")
-    absent.metric("全天無讀值", f"{cover['no_telemetry_days']} 天")
+    hot.metric("Days Above Threshold / Observed Days", f"{cover['hot_days']} / {cover['observed_days']}")
+    outside.metric("Outside Window Only", f"{cover['outside_window_days']} days")
+    absent.metric("No Telemetry", f"{cover['no_telemetry_days']} days")
     st.caption(
-        f"當地有效讀值首末日期為 {cover['first_day']} 至 {cover['last_day']}，"
-        f"共 {cover['span_days']} 個日曆日。時段內至少有一筆讀值才計入超標率分母。"
+        f"Valid readings span {cover['first_day']} to {cover['last_day']} local time "
+        f"({cover['span_days']} calendar days). Rates include only days with at least one reading in the selected window."
     )
     if detail["coverage_gaps"]:
-        with st.expander("查看缺資料日期區間"):
+        with st.expander("Coverage Gaps"):
             st.dataframe([
-                {"當地起日": row["first_day"], "當地迄日": row["last_day"],
-                 "連續日數": row["days"], "覆蓋狀態": STATUS[row["status"]]}
+                {"First Local Date": row["first_day"], "Last Local Date": row["last_day"],
+                 "Consecutive Days": row["days"], "Coverage Status": STATUS[row["status"]]}
                 for row in detail["coverage_gaps"]
             ], hide_index=True, width="stretch")
     if detail["peak"] is None:
-        st.info("所選時段沒有有效溫度讀值。")
+        st.info("No valid temperature readings in the selected window.")
         return
     _coverage_chart(detail, threshold)
     if detail["hot_days"]:
-        with st.expander("查看超標日期"):
+        with st.expander("Dates Above Threshold"):
             st.dataframe([
-                {"當地日期": row["day"], "當日最高 (°C)": _temperature(row["target_max_c"]),
-                 "所選時段讀值數": row["window_readings"]}
+                {"Local Date": row["day"], "Daily Peak (°C)": _temperature(row["target_max_c"]),
+                 "Readings in Window": row["window_readings"]}
                 for row in detail["hot_days"]
             ], hide_index=True, width="stretch")
 
-    st.markdown("**選定日期的溫度與連續超標**")
+    st.markdown("**Selected Date Temperature Trend**")
     peak = detail["peak"]
     historical = [row["day"] for row in reversed(detail["daily"]) if row["window_readings"]]
     hot_dates = {row["day"] for row in detail["hot_days"]}
-    st.selectbox("當地日期", historical, index=historical.index(peak["day"]), key=day_key,
-                 format_func=lambda day: f"{day} · 超標" if day in hot_dates else str(day))
+    st.selectbox("Local Date", historical, index=historical.index(peak["day"]), key=day_key,
+                 format_func=lambda day: f"{day} · Above Threshold" if day in hot_dates else str(day))
     core = detail["peak_event"]
     peak_metric, duration_metric = st.columns(2)
-    peak_metric.metric("當日所選時段最高裝置溫度", f"{peak['temperature']:.1f} °C")
-    duration_metric.metric("當日峰值事件的連續超標時間",
-                           f"{round(core['minutes'], 2):g} 分鐘" if core else "—")
-    st.caption(f"當地峰值時間 {peak['local_time']}（{peak['zone']}） · {peak['utc']} UTC")
+    peak_metric.metric("Peak Device Temperature on Selected Date", f"{peak['temperature']:.1f} °C")
+    duration_metric.metric("Peak Event Duration",
+                           f"{round(core['minutes'], 2):g} min" if core else "—")
+    st.caption(f"Local peak: {peak['local_time']} ({peak['zone']}) · {peak['utc']} UTC")
     st.caption(
-        "當地同日、同房間、同裝置、同時區的相鄰讀值均須嚴格高於門檻且相隔至多 15 分鐘。"
-        "持續時間為首末超標讀值間的實際經過時間，單筆超標為 0 分鐘。"
+        "An event groups consecutive above-threshold readings on the same local date, in the same room, device, and time zone, with gaps of at most 15 minutes. "
+        "Duration is elapsed time between the first and last above-threshold readings. One reading has a duration of 0 minutes."
     )
     _peak_chart(detail, threshold)
 
-    st.markdown("**所選日期前後各 7 天與同城房間**")
+    st.markdown("**Peer Room Comparison · Seven Days Either Side**")
     st.caption(
-        f"這 15 天內，其他同城房間有時段讀值 {detail['peers_observed']} / {detail['peers_indexed']} 間。"
-        f"峰值前後各 30 分鐘有讀值 {detail['peers_near_peak_observed']} 間，"
-        f"其中 {detail['peers_near_peak_hot']} 間超標。"
-        "同城依國家、區域及城市配對，缺城市資料時使用同站點。"
+        f"Over these 15 days, {detail['peers_observed']} of {detail['peers_indexed']} peer rooms had readings in the selected window. "
+        f"Within 30 minutes on either side of the peak, {detail['peers_near_peak_observed']} peer rooms had readings "
+        f"and {detail['peers_near_peak_hot']} exceeded the threshold. "
+        "Peer rooms are matched by country, region, and city, or by site when the city is missing."
     )
     _comparison_chart(detail, threshold)
-    with st.expander("查看日期與同城房間的讀值覆蓋"):
+    with st.expander("Daily and Peer Room Coverage"):
         st.dataframe([
-            {"當地日期": row["day"], "所選房間覆蓋": STATUS[row["status"]],
-             "所選房間讀值數": row["target_readings"],
-             "所選房間最高 (°C)": _temperature(row["target_max_c"]),
-             "其他房間有讀值數": row["peer_count"],
-             "其他房間最高 (°C)": _temperature(row["peer_max_c"])}
+            {"Local Date": row["day"], "Selected Room Coverage": STATUS[row["status"]],
+             "Selected Room Readings": row["target_readings"],
+             "Selected Room Peak (°C)": _temperature(row["target_max_c"]),
+             "Peer Rooms with Readings": row["peer_count"],
+             "Peer Room Peak (°C)": _temperature(row["peer_max_c"])}
             for row in detail["comparison_days"]
         ], hide_index=True, width="stretch")
         if detail["peer_summary"]:
             st.dataframe([
-                {"房間": row["room_label"], "有時段讀值日": row["observed_days"],
-                 "15 天內最高 (°C)": _temperature(row["max_c"]),
-                 "峰值前後 30 分鐘內最高 (°C)": _temperature(row["near_peak_max_c"])}
+                {"Room": row["room_label"], "Observed Days in Window": row["observed_days"],
+                 "15-Day Peak (°C)": _temperature(row["max_c"]),
+                 "Peak Within ±30 Min (°C)": _temperature(row["near_peak_max_c"])}
                 for row in detail["peer_summary"]
             ], hide_index=True, width="stretch")

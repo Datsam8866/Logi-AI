@@ -4,7 +4,8 @@ This project assesses thermal deployment risk for in-wall videoconferencing (VC)
 
 ## Current Status
 
-- A local, Traditional Chinese executive dashboard provides a clickable world map, site and room drilldowns, and question-based tables for incidence, event duration, recurrence, observation gaps and regional evidence. Verified the four threshold/window combinations against the private country and site tables. See **Launch the dashboard** below.
+- The local English dashboard uses HTML, CSS, and JavaScript, served on loopback by Python with the existing DuckDB analysis. It uses the reference's Logitech palette, Poppins typography, KPI cards, and progressive disclosure. It supports a clickable map, site and room drilldowns, and engineering questions for incidence, duration, recurrence, coverage, and regional evidence. See **Launch the dashboard** below.
+- The company Apps Script web app **Meeting Room Thermal Deployment Risk** runs as v2 under the Logitech Workspace domain. Version 2 enables the Drive API in the Apps Script project and resolves the HTTP 403 seen when reading the company snapshot. Verified the published global summary, threshold and window controls, room trend, and individual temperature readings in the company browser. The local release checks compared the company provider with DuckDB for four filter combinations, six engineering questions, room readings, event duration, and peer coverage.
 
 - A local DuckDB index supports city and room search, temperature ranking, coverage checks, and daily profiles.
 - DuckDB queries `temperature_export_with_tz.parquet` directly. The database, raw exports, and locally generated charts are excluded by Git ignore rules when stored in the paths below.
@@ -23,13 +24,12 @@ This project assesses thermal deployment risk for in-wall videoconferencing (VC)
 
 ## Next Action
 
-- Walk Henry and Mike through the dashboard on the authorized device. Decide where to host it privately if they need self-service access.
+- Walk the project stakeholders through the internal dashboard using company accounts.
 - Request Facilities assistance with collecting additional regional data.
 - Check whether daytime coverage affects room rankings and local-season comparisons. Validate room activation dates against deployment records where available.
 
 ## Open Issues
 
-- The dashboard currently runs on the local machine. Shared internal hosting is pending.
 - Some indexed address/coordinate combinations have multiple IANA time zone labels. Time-based analyses apply the label on each reading. The search command shows the coordinate-derived reference zone for each indexed location.
 - Daytime coverage varies by room and date. The current screening considers a room-day observed if it has at least one reading from 08:00 to before 20:00 local time.
 - The field export records device temperature. Qualification uses room ambient temperature. Independent ambient verification is pending for selected high readings.
@@ -49,10 +49,14 @@ From this directory, set up the Python environment and build the DuckDB index us
 ```powershell
 $python = Join-Path $env:LOCALAPPDATA 'ThermalDeploymentRisk/venv/Scripts/python.exe'
 & $python -m pip install -r requirements.txt
-& $python -m streamlit run dashboard/app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true --browser.gatherUsageStats false
+& $python -m dashboard.serve
 ```
 
-Open [the local dashboard](http://127.0.0.1:8501). Select a country on the map, then a site and room. The summary defaults to local daytime and a device temperature strictly above 35 °C. Switch to 30 °C or all hours to recalculate the selected view. Question tables provide complete breakdowns, including the denominators. The first visit builds in-memory aggregates from the indexed export. Subsequent selections reuse the snapshot. The basemap is bundled for offline use.
+Open [the local dashboard](http://127.0.0.1:8503). Select a country on the map, then a site and room. The summary defaults to local daytime and a device temperature strictly above 35 °C. Switch to 30 °C or all hours to recalculate the selected view. Expand **Engineering Questions** for breakdowns and denominators. Use the header button to switch between light and dark. The first visit builds in-memory aggregates from the indexed export. Subsequent selections reuse the snapshot. The basemap and font are bundled for offline use.
+
+`dashboard/web/Index.html` is the shared front end. Local preview uses JSON over loopback. The company version serves the same page through Apps Script HTML Service and calls `getDashboardData` through `google.script.run`. The company Drive snapshot is readable by its owner. The web app reads requested ranges as the deployer and limits web access to the Logitech domain. The snapshot contains displayed room and device aliases.
+
+Build the company release with `python -m dashboard.build_company` from the local project directory. Use `--source-only` when the snapshot is unchanged. The output, company project binding, and verified deployment URL are in the Git-ignored `.thermal-local/company-apps-script/` folder. `dashboard/company/upload.mjs` uploads the built snapshot with the authenticated company clasp account, verifies its checksum and access, and generates the private configuration for Apps Script.
 
 The source covers Logitech and external sites. Room ambient temperature, HVAC failures and confirmed activation dates require separate evidence. Run the dashboard only on an authorized device or internal service. The local command listens on loopback.
 

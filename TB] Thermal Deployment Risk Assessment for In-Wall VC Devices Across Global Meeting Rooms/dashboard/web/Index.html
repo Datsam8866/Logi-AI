@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Meeting Room Thermal Deployment Risk</title>
+  <style>
+    @font-face { font-family:Poppins; src:url("/poppins-400.woff2"); font-weight:400; font-display:swap }
+    @font-face { font-family:Poppins; src:url("/poppins-700.woff2"); font-weight:700; font-display:swap }
+    @font-face { font-family:Poppins; src:url("/poppins-800.woff2"); font-weight:800; font-display:swap }
+    :root { color-scheme:light; --bg:#fafaf9; --card:#fff; --ink:#1c1917; --muted:#57534e; --line:#e7e5e4; --accent:#007a6e; --wash:#e6faf8; --map:#f5f5f4 }
+    :root[data-theme=dark] { color-scheme:dark; --bg:#1b1b1b; --card:#242424; --ink:#fafaf9; --muted:#bcb7b2; --line:#383838; --accent:#0dfdcf; --wash:#133532; --map:#2c2c2c }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--bg); color:var(--ink); font:400 .9rem/1.55 Poppins,'Segoe UI',sans-serif }
+    header { position:sticky; top:0; z-index:2; border-top:4px solid #0dfdcf; border-bottom:1px solid var(--line); background:var(--card) }
+    .shell { margin:auto; max-width:1360px; padding-inline:clamp(14px,3vw,40px) }
+    .header { min-height:65px; display:flex; align-items:center; gap:16px }
+    .brand { font-weight:800; font-size:1.55rem; letter-spacing:-.08em; padding-right:14px; border-right:1px solid var(--line) }
+    h1,h2,h3,p { margin:0 } h1 { font-size:1.35rem; font-weight:800; line-height:1.2 }
+    h2 { font-size:1rem } h3 { font-size:.92rem }
+    .header button { margin-left:auto }
+    main { padding-block:20px 48px; display:grid; gap:15px }
+    .lead { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 20px }
+    .filters { display:flex; align-items:end; flex-wrap:wrap; gap:12px }
+    label { display:grid; gap:4px; font-size:.82rem; font-weight:700 }
+    button,select { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:7px 10px; min-height:38px }
+    button { cursor:pointer } button:hover { border-color:var(--accent); color:var(--accent) }
+    button:disabled,select:disabled { opacity:.55; cursor:default }
+    :focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+    .small, .hover-note { color:var(--muted); font-size:.82rem }
+    .grid { display:grid; gap:12px } .kpis { grid-template-columns:repeat(4,minmax(0,1fr)) }
+    .two { grid-template-columns:minmax(0,1.75fr) minmax(0,1fr); align-items:start }
+    .card, details { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; min-width:0 }
+    .metric { color:var(--accent); font-size:clamp(1.5rem,3vw,2.15rem); line-height:1.25; font-weight:800; margin-block:4px }
+    .title-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px }
+    #scope { display:grid; gap:9px }
+    #scope select { width:100% }
+    .shortcuts { display:grid; gap:6px; padding-top:7px; border-top:1px solid var(--line) }
+    .shortcuts button { text-align:left; font-weight:700; color:var(--accent); background:var(--wash) }
+    svg { display:block; width:100%; height:auto }
+    #map svg { background:var(--map); border-radius:8px; max-height:395px }
+    #map .country { stroke:var(--map); stroke-width:.55px; vector-effect:non-scaling-stroke }
+    #map .map-target { cursor:pointer }
+    #map .map-target:hover,#map .map-target:focus,#map .map-target[aria-pressed=true] { stroke:var(--ink); stroke-width:2; outline:none }
+    .legend { display:flex; flex-wrap:wrap; gap:4px 14px; padding-block:7px; font-size:.8rem }
+    .legend span { display:flex; align-items:center; gap:5px }
+    .legend i { display:inline-block; width:11px; height:11px; border-radius:2px }
+    summary { cursor:pointer; font-weight:700 }
+    details[open] > :not(summary) { margin-top:10px }
+    .table { overflow:auto; max-height:360px }
+    table { border-collapse:collapse; width:100%; font-size:.82rem }
+    th,td { text-align:left; border-bottom:1px solid var(--line); padding:7px 9px }
+    th { background:var(--card); position:sticky; top:0 } td button { min-height:unset; padding:2px 5px }
+    .chart { min-width:0; margin-bottom:8px; border-bottom:1px solid var(--line) }
+    .chart text { fill:var(--muted); font-size:11px } .chart .gridline { stroke:var(--line) }
+    .chart .limit { stroke:#ef4444; stroke-dasharray:4 4 }
+    #status:empty { display:none }
+    #status.error { color:#b91c1c }
+    [hidden] { display:none !important }
+    @media (max-width:900px) { .two { grid-template-columns:minmax(0,1fr) } }
+    @media (max-width:700px) { .kpis { grid-template-columns:repeat(2,minmax(0,1fr)) } .lead { align-items:start } }
+  </style>
+</head>
+<body>
+  <header><div class="shell header">
+    <span class="brand" aria-label="Logitech">logi.</span>
+    <h1>Meeting Room Thermal Deployment Risk</h1>
+    <button id="theme" type="button" aria-label="Switch color theme">Dark mode</button>
+  </div></header>
+  <main class="shell">
+    <div class="lead">
+      <p class="small">Historical device temperatures for in-wall video conferencing systems. Room ambient temperature requires separate measurements.</p>
+      <div class="filters">
+        <label>Temperature threshold<select id="threshold"><option value="35">Above 35 °C</option><option value="30">Above 30 °C</option></select></label>
+        <label>Observation window<select id="window"><option value="daytime">Daytime · 08:00–20:00 local</option><option value="all-hours">All hours · local</option></select></label>
+      </div>
+    </div>
+    <p id="status" role="status" class="small">Loading historical telemetry…</p>
+    <section id="overview" class="grid" aria-labelledby="summary-title" hidden>
+      <div><h2 id="summary-title">Global Thermal Risk Summary</h2><p id="dates" class="small"></p></div>
+      <div id="kpis" class="grid kpis"></div>
+      <details><summary>Event Duration and Definitions</summary><p id="definitions" class="small"></p></details>
+      <div class="grid two">
+        <section class="card" aria-labelledby="map-title">
+          <div class="title-row"><h2 id="map-title">Rooms Above Threshold by Country</h2><button id="back" type="button" hidden>Global map</button></div>
+          <div id="map"></div>
+          <p class="small">Basemap by Natural Earth.</p>
+        </section>
+        <section id="scope" class="card" aria-labelledby="scope-title">
+          <h2 id="scope-title">Explore Sites and Rooms</h2>
+          <label>Country / region<select id="country"></select></label>
+          <label>Site<select id="site"></select></label>
+          <label>Room<select id="room"></select></label>
+          <div id="shortcuts" class="shortcuts"></div>
+        </section>
+      </div>
+      <details><summary id="ranking-title">Country and Region Rankings</summary><label>Sort by<select id="sort"><option value="affected_rooms">Rooms above threshold</option><option value="affected_room_days">Room-days above threshold</option><option value="longest_minutes">Longest event</option><option value="peak_c">Peak device temperature</option></select></label><div id="ranking" class="table"></div></details>
+      <section id="detail" class="card" hidden aria-labelledby="detail-title">
+        <div class="title-row"><h2 id="detail-title">Room Details</h2><label>Local date<select id="day"></select></label></div>
+        <div id="room-content" class="grid"></div>
+      </section>
+      <details id="questions"><summary>Engineering Questions</summary>
+        <label>Choose a question<select id="question">
+          <option value="sites">How often did sites exceed the threshold?</option>
+          <option value="countries">How often did countries exceed the threshold?</option>
+          <option value="recurrence">How many days did each room exceed the threshold?</option>
+          <option value="duration">How long did exceedance events last?</option>
+          <option value="coverage">How much telemetry is missing at each site?</option>
+          <option value="regional">How much data is available for India, Taiwan, and Malaysia?</option>
+        </select></label>
+        <p id="question-note" class="small"></p><div id="answer" class="table"></div>
+      </details>
+    </section>
+  </main>
+  <script>
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const state = {country:"", site:"", room:"", day:"", data:null};
+    const number = (value, digits=0) => value == null ? "—" : Number(value).toLocaleString("en-US", {
+      minimumFractionDigits:digits, maximumFractionDigits:digits
+    });
+    const percent = value => value == null ? "—" : number(value, 0 < value && value < 1 ? 3 : 1) + "%";
+    const degrees = value => value == null ? "—" : number(value,1) + " °C";
+    const siteName = r => [r.city,r.region,"Site " + r.site_id].filter(Boolean).join(" · ");
+    const node = (tag, text="", className="") => {
+      const element = document.createElement(tag);
+      element.textContent = text;
+      element.className = className;
+      return element;
+    };
+    const choose = (id, placeholder, rows, value) => {
+      const select = $(id);
+      select.replaceChildren(new Option(placeholder,""), ...rows.map(([label,key]) => new Option(label,key)));
+      select.value = value;
+    };
+    const parameters = () => ({
+      threshold:$("threshold").value, window:$("window").value,
+      country:state.country, site:state.site, room:state.room, day:state.day, question:$("question").value
+    });
+    async function request(action, params) {
+      if (window.google?.script?.run) {
+        return new Promise((resolve,reject) => google.script.run.withSuccessHandler(resolve)
+          .withFailureHandler(reject).getDashboardData(action, params));
+      }
+      const response = await fetch("/api/" + action + "?" + new URLSearchParams(params));
+      const value = await response.json();
+      if (!response.ok) throw new Error(value.error);
+      return value;
+    }
+    function setTheme(value) {
+      document.documentElement.dataset.theme = value;
+      $("theme").textContent = value === "dark" ? "Light mode" : "Dark mode";
+      try { localStorage.setItem("vcb-theme",value); } catch {}
+    }
+    let savedTheme;
+    try { savedTheme = localStorage.getItem("vcb-theme"); } catch {}
+    setTheme(savedTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    $("theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+
+    const metric = (label,value,caption) => {
+      const card = node("article","","card");
+      card.append(node("h3",label),node("p",value,"metric"),node("p",caption,"small"));
+      return card;
+    };
+    function renderTable(target, rows, fields, activate) {
+      target.replaceChildren();
+      if (!rows.length) { target.append(node("p","No observations in this scope.","small")); return; }
+      const table = node("table"), head=table.createTHead().insertRow(), body=table.createTBody();
+      fields.forEach(([label]) => { const th=node("th",label); th.scope="col"; head.append(th); });
+      for (const row of rows) {
+        const tr=body.insertRow();
+        fields.forEach(([,field,format],index) => {
+          const value=typeof field === "function" ? field(row) : row[field];
+          const cell=tr.insertCell();
+          const label=format ? format(value) : value ?? "—";
+          if (!index && activate) {
+            const button=node("button",label);
+            button.type="button";
+            button.onclick=() => activate(row);
+            cell.append(button);
+          } else cell.textContent=label;
+        });
+      }
+      target.append(table);
+    }
+    const rates = [
+      ["Rooms above threshold","affected_rooms",number], ["Observed rooms","observed_rooms",number],
+      ["Rooms above threshold (%)","affected_room_pct",percent],
+      ["Room-days above threshold","affected_room_days",number], ["Observed room-days","observed_room_days",number],
+      ["Room-days above threshold (%)","affected_room_day_pct",percent], ["Longest event (min)","longest_minutes",number],
+      ["Peak device temperature","peak_c",degrees]
+    ];
+    function rankings() {
+      const {rooms,sites,countries}=state.data;
+      const room=Boolean(state.site), site=Boolean(state.country);
+      const byRoom=room ? ["Room","room_label"] : site ? ["Site",siteName] : ["Country / region","country"];
+      $("ranking-title").textContent=room ? "Room Rankings" : site ? "Site Rankings" : "Country and Region Rankings";
+      $("sort").options[0].disabled=room;
+      if (room && $("sort").value==="affected_rooms") $("sort").value="affected_room_days";
+      const sort=$("sort").value;
+      const rows=[...(room ? rooms : site ? sites : countries)].sort((a,b)=>(b[sort] ?? -1)-(a[sort] ?? -1));
+      renderTable($("ranking"),rows,[byRoom,...(room ? rates.slice(3) : rates)], r => {
+        if (room) selectScope(state.country,state.site,r.room_label);
+        else if (site) selectScope(state.country,r.site_id);
+        else selectScope(r.country_code);
+      });
+    }
+    function overview(data) {
+      state.data=data;
+      const {summary:m,countries,sites,rooms,dates,shortcuts}=data;
+      const country=countries.find(row => row.country_code===state.country);
+      const site=sites.find(row => String(row.site_id)===state.site);
+      const level=site ? siteName(site) : country?.country || "Global";
+      $("summary-title").textContent=level + " Thermal Risk Summary";
+      $("dates").textContent=dates.first_local_date ? dates.first_local_date+" to "+dates.last_local_date+" · local dates" : "No observations in this window.";
+      $("definitions").textContent="Longest event: "+number(m.longest_minutes)+" min. Continuous events at least 60 min: "+
+        number(m.room_days_ge_60)+" room-days. At least 120 min: "+number(m.room_days_ge_120)+
+        " room-days. A room-day is one room on one local date.";
+      $("kpis").replaceChildren(
+        metric("Rooms Above Threshold",percent(m.affected_room_pct),number(m.affected_rooms)+" / "+number(m.observed_rooms)+" observed rooms"),
+        metric("Room-Days Above Threshold",percent(m.affected_room_day_pct),number(m.affected_room_days)+" / "+number(m.observed_room_days)+" observed room-days"),
+        metric("Sites Above Threshold",number(m.affected_sites),number(m.observed_sites)+" sites observed"),
+        metric("Peak Device Temperature",degrees(m.peak_c),"Highest reading in the selected window")
+      );
+      $("map-title").textContent=country ? country.country+" · Site Thermal Risk" : "Rooms Above Threshold by Country";
+      $("back").hidden=!country;
+      // The backend escapes every label and constructs the SVG from bundled public geometry.
+      $("map").innerHTML=data.map;
+      for (const target of $("map").querySelectorAll(".map-target")) {
+        if (target.dataset.site) target.setAttribute("aria-pressed", String(target.dataset.site === state.site));
+        target.onclick=() => target.dataset.country ? selectScope(target.dataset.country) : selectScope(state.country,target.dataset.site);
+        target.onkeydown=e => { if (e.key===" " || e.key==="Enter") { e.preventDefault(); target.click(); } };
+        const note=$("map").querySelector(".hover-note"), original=note.textContent;
+        target.onfocus=target.onpointerenter=() => { note.textContent=target.getAttribute("aria-label"); };
+        target.onblur=target.onpointerleave=() => { note.textContent=original; };
+      }
+      choose("country","Global",countries.map(r=>[r.country+" ("+r.country_code+")",r.country_code]),state.country);
+      choose("site","All sites",sites.map(r=>[siteName(r),r.site_id]),state.site);
+      choose("room","All rooms",rooms.map(r=>[r.room_label,r.room_label]),state.room);
+      $("site").disabled=!country; $("room").disabled=!site;
+      $("shortcuts").replaceChildren();
+      shortcuts.forEach((r,i) => {
+        if (!r) return;
+        const button=node("button",i===0 ? "View Hottest Room Globally" : "View Most Frequently Above Threshold");
+        button.onclick=() => selectScope(r.country_code,r.site_id,r.room_label);
+        $("shortcuts").append(button,node("p",[r.city,r.room_label,i===0 ? degrees(r.peak_c) : number(r.affected_room_days)+" affected room-days"].filter(Boolean).join(" · "),"small"));
+      });
+      rankings();
+    }
+    function tableSection(parent,title,rows,fields) {
+      if (!rows.length) return;
+      const detail=node("details"), table=node("div","","table");
+      detail.append(node("summary",title),table);
+      renderTable(table,rows,fields);
+      parent.append(detail);
+    }
+    function chart(title,rows,xKey,series) {
+      const wrapper=node("div","","chart");
+      wrapper.append(node("h3",title));
+      const stamps=rows.map(row=>Date.parse(row[xKey]));
+      const values=rows.flatMap(row=>series.map(([,key])=>row[key]).filter(Number.isFinite));
+      if (!stamps.length || !values.length) { wrapper.append(node("p","No readings in this view.","small")); return wrapper; }
+      const threshold=Number($("threshold").value), yMin=Math.floor(Math.min(threshold,...values)/5)*5,
+        yMax=Math.max(yMin+5,Math.ceil(Math.max(threshold,...values)/5)*5);
+      const xMin=Math.min(...stamps), xMax=Math.max(...stamps);
+      const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+      svg.setAttribute("viewBox","0 0 720 220"); svg.setAttribute("role","img"); svg.setAttribute("aria-label",title);
+      const element=(tag,attrs,text) => {
+        const result=document.createElementNS(svg.namespaceURI,tag);
+        Object.entries(attrs).forEach(([key,value])=>result.setAttribute(key,value));
+        if (text!==undefined) result.textContent=text;
+        svg.append(result);
+        return result;
+      };
+      const y=value=>185-(value-yMin)*165/(yMax-yMin), x=index=>52+(stamps[index]-xMin)*644/(xMax-xMin || 1);
+      for (let i=0;i<=4;i++) {
+        const value=yMin+(yMax-yMin)*i/4, position=y(value);
+        element("line",{x1:52,x2:696,y1:position,y2:position,class:"gridline"});
+        element("text",{x:2,y:position+4},number(value,1)+" °C");
+      }
+      element("line",{x1:52,x2:696,y1:y(threshold),y2:y(threshold),class:"limit"});
+      series.forEach(([label,key,color])=>{
+        rows.forEach((row,i)=>{
+          if (!Number.isFinite(row[key])) return;
+          const point=element("circle",{cx:x(i),cy:y(row[key]),r:2,fill:color});
+          const tooltip=document.createElementNS(svg.namespaceURI,"title");
+          tooltip.textContent=label+" · "+row[xKey]+" · "+degrees(row[key]); point.append(tooltip);
+        });
+      });
+      element("text",{x:52,y:205},rows[0][xKey].replace("T"," ").slice(0,16));
+      element("text",{x:696,y:205,"text-anchor":"end"},rows.at(-1)[xKey].replace("T"," ").slice(0,16));
+      wrapper.append(svg,node("p",series.map(([label])=>label).join(" • ")+" · Dashed line: "+threshold+" °C threshold","small"));
+      return wrapper;
+    }
+    function roomDetail(data) {
+      const root=$("room-content"), cover=data.coverage, peak=data.peak;
+      $("detail-title").textContent="Room Details · "+state.room;
+      root.replaceChildren(node("p",number(cover.hot_days)+" / "+number(cover.observed_days)+" days above threshold · "+
+        number(cover.outside_window_days)+" outside window only · "+number(cover.no_telemetry_days)+" with no telemetry","small"));
+      const days=data.daily.filter(r=>r.window_readings).map(r=>[r.day,r.day]).reverse();
+      choose("day","Select a date",days,peak?.day || "");
+      $("day").disabled=!days.length;
+      tableSection(root,"Coverage Gaps",data.coverage_gaps,[["First date","first_day"],["Last date","last_day"],["Days","days"],["Status","status"]]);
+      if (!peak) return;
+      root.append(chart("Daily Peak Device Temperatures",data.daily,"day",[["Daily peak","target_max_c","#00978a"]]));
+      root.append(node("p","Selected peak: "+degrees(peak.temperature)+" · "+peak.local_time.replace("T"," ")+" ("+peak.zone+") · "+
+        number(data.peak_event?.minutes,1)+" min above threshold","small"));
+      root.append(chart("Selected Date Temperature Trend",data.trace,"local_time",[["Device temperature","temperature","#00978a"]]));
+      tableSection(root,"Exceedance Events",data.events,[["Device","device"],["Local start","first_local"],["Local end","last_local"],["Duration (min)","minutes",number],["Peak","peak_c",degrees]]);
+      tableSection(root,"Raw Readings",data.trace,[["Device","device"],["Time zone","zone"],["Local time","local_time"],["Time (UTC)","utc"],["Temperature","temperature",degrees]]);
+      root.append(chart("Same-City Peer Room Comparison",data.comparison_bins,"bin_start",[
+        ["Selected room median","target_median_c","#00978a"],["Peer room median","peer_median_c","#627fb8"]
+      ]));
+      tableSection(root,"Daily and Peer Room Coverage",data.comparison_days,[
+        ["Local date","day"],["Status","status"],["Selected room readings","target_readings"],["Peer rooms","peer_count"],["Peer room peak","peer_max_c",degrees]
+      ]);
+    }
+    const questionColumns={
+      sites:[["Country code","country_code"],["Site",siteName],...rates],
+      countries:[["Country","country"],...rates], regional:[["Region","country"],...rates.slice(3,6)],
+      coverage:[["Site","site_id"],["Before first","before"],["After last","after"],["Within span","span"],["No telemetry","missing"],["Outside window only","outside"],["In window","observed"]],
+      duration:[["Duration at least (min)","at_least_min"],["Affected room-days","affected_room_days"],["Share of affected room-days","affected_room_day_pct",percent]],
+      recurrence:[["Room","room_label"],["Observed days","observed_days"],["Days above threshold","affected_days"]]
+    };
+    const notes={
+      regional:"Assessing room temperature during an HVAC outage requires matching ambient measurements and HVAC logs.",
+      coverage:"Each room’s first and last readings define its observed span. Verify activation dates against deployment records.",
+      duration:"Counts use the longest event on each affected room-day. Adjacent readings in an event are at most 15 minutes apart."
+    };
+    let generation=0, questionGeneration=0;
+    async function answer() {
+      if (!$("questions").open || !state.data) return;
+      const token=++questionGeneration, params=parameters();
+      $("question-note").textContent="Loading…";
+      $("answer").replaceChildren();
+      try {
+        const rows=await request("questions",params);
+        if (token!==questionGeneration) return;
+        $("question-note").textContent=notes[params.question] || "";
+        renderTable($("answer"),rows,questionColumns[params.question]);
+      } catch (error) {
+        if (token===questionGeneration) $("question-note").textContent=error.message;
+      }
+    }
+    async function load(roomOnly=false) {
+      const token=++generation, params=parameters(), status=$("status");
+      if (!roomOnly) ++questionGeneration;
+      status.className="small"; status.textContent="Loading historical telemetry…";
+      try {
+        if (!roomOnly) {
+          const data=await request("overview",params);
+          if (token!==generation) return;
+          overview(data); $("overview").hidden=false; answer();
+        }
+        $("detail").hidden=true;
+        if (params.room) {
+          const detail=await request("room",params);
+          if (token!==generation) return;
+          roomDetail(detail); $("detail").hidden=false;
+        }
+        status.textContent="";
+      } catch (error) {
+        if (token!==generation) return;
+        status.className="small error"; status.textContent=error.message;
+      }
+    }
+    function selectScope(country="",site="",room="") {
+      Object.assign(state,{country,site:String(site),room,day:""});
+      load();
+    }
+    $("back").onclick=()=>selectScope();
+    $("country").onchange=e=>selectScope(e.target.value);
+    $("site").onchange=e=>selectScope(state.country,e.target.value);
+    $("room").onchange=e=>selectScope(state.country,state.site,e.target.value);
+    $("day").onchange=e=>{ state.day=e.target.value; load(true); };
+    for (const id of ["threshold","window"]) $(id).onchange=()=>{ state.day=""; load(); };
+    $("sort").onchange=rankings;
+    $("questions").ontoggle=answer;
+    $("question").onchange=answer;
+    load();
+  </script>
+</body>
+</html>

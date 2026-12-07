@@ -1,0 +1,47 @@
+[server]
+enableStaticServing = true
+
+[theme]
+font = "Poppins, 'Segoe UI', sans-serif"
+headingFontSizes = ["1.35rem", "1.16rem", "1rem"]
+headingFontWeights = [800, 700, 700]
+showWidgetBorder = true
+
+[[theme.fontFaces]]
+family = "Poppins"
+url = "app/static/poppins-400.woff2"
+weight = "400"
+
+[[theme.fontFaces]]
+family = "Poppins"
+url = "app/static/poppins-500.woff2"
+weight = "500"
+
+[[theme.fontFaces]]
+family = "Poppins"
+url = "app/static/poppins-600.woff2"
+weight = "600"
+
+[[theme.fontFaces]]
+family = "Poppins"
+url = "app/static/poppins-700.woff2"
+weight = "700"
+
+[[theme.fontFaces]]
+family = "Poppins"
+url = "app/static/poppins-800.woff2"
+weight = "800"
+
+[theme.light]
+primaryColor = "#008578"
+backgroundColor = "#fafaf9"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#1c1917"
+borderColor = "#e7e5e4"
+
+[theme.dark]
+primaryColor = "#0dfdcf"
+backgroundColor = "#1b1b1b"
+secondaryBackgroundColor = "#242424"
+textColor = "#fafaf9"
+borderColor = "#333333"
