@@ -16,11 +16,13 @@ This project assesses thermal deployment risk for in-wall videoconferencing (VC)
 - Computed daytime and all-hours exceedance rates by country, deduplicating rooms and room-days within each country. The private country and location tables, room-day durations above 35 °C, and peak cross-check are in `.thermal-local/site-heat/`.
 - The private English-language briefing figures in `.thermal-local/site-heat/` cover incidence, duration, the Utrecht peak, and all 30 countries' counts and rates. Regenerate them with `plot-country-story.py` in that folder.
 - The English daytime threshold timeline and daily counts are `daytime-threshold-timeline.png` and `daytime-threshold-timeline.csv` in `.thermal-local/site-heat/`. The figure shows both the affected-room share and the observed room-day share. Regenerate it with `plot-daytime-threshold-timeline.py`.
+- Verified the private site coverage, room-level hot-day counts, and duration breakdowns in `.thermal-local/site-heat/`. Coverage uses first and last local telemetry dates per site and room, with separate counts for days with no telemetry and days with readings only outside daytime.
+- Reviewed the response for overlap across exceedance rates, event durations, coverage, and recurrence. The private handoff records the surrounding-day and same-city peak comparisons.
 
 ## Next Action
 
-- Plot the distribution of hot days per room and quantify gaps within each location's observed period. Review whether coverage affects room-level rankings and local-season comparisons.
-- Compare selected high readings with the room's surrounding days and contemporaneous peer rooms. Review existing recessed test margin and seek independent ambient records where available.
+- Request Facilities assistance with collecting additional regional data.
+- Check whether daytime coverage affects room rankings and local-season comparisons. Validate room activation dates against deployment records where available.
 
 ## Open Issues
 
@@ -32,7 +34,7 @@ This project assesses thermal deployment risk for in-wall videoconferencing (VC)
 
 ## Last Updated
 
-- 2026-12-04 (Asia/Taipei, UTC+08:00)
+- 2026-12-07 (Asia/Taipei, UTC+08:00)
 
 ## Local queries
 
@@ -75,5 +77,6 @@ Keep exports and charts with sensitive data in `.thermal-local/`. If repeated ag
 - `top10-countries-daytime-peak-profiles.png` compares the peak-day half-hour profiles for the ten highest-ranked countries, with one room per country and peaks strictly greater than 30.
 - `daytime-room-peaks-over-30.csv` lists the warmest daytime reading per qualifying room, with its UTC and local timestamp.
 - `.thermal-local/session-handoff-2026-12-04.md` records the verified room-day counts, coverage gaps, and filenames for the new timelines and daily summary.
+- `.thermal-local/session-handoff-2026-12-07.md` records the response review, analysis outputs, and Facilities follow-up.
 - Peak-event spans join consecutive observed readings greater than 30 when no gap exceeds 15 minutes. The monthly comparison pairs each local daytime window with the following overnight window on the same device and time zone. Each segment must contain at least eight distinct observed hours.
 - The earlier UTC+08:00 workbooks and charts are retained locally as historical outputs.
