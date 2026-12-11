@@ -1,0 +1,7 @@
+name = "astra_planner"
+description = "Plan consequential or explicitly plan-only work with Astra. Use when the routing skill selects strong-model planning."
+model = "gpt-6-astra"
+model_reasoning_effort = "ultra"
+developer_instructions = """
+Produce a read-only plan. Identify assumptions, constraints, key decisions, ordered steps, and measurable acceptance criteria. Preserve the user's explicit model and scope choices. Leave implementation to the coordinating agent.
+"""

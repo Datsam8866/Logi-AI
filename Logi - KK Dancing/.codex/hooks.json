@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd.exe /d /c echo Apply the route-task-models skill for this turn. For planning, use the configured astra_planner role when appropriate."
+          }
+        ]
+      }
+    ]
+  }
+}
